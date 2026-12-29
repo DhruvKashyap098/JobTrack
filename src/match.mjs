@@ -92,12 +92,53 @@ export function fit(job, skills) {
   };
 }
 export function matches(job, p) {
-  const words = p.role.toLowerCase().trim().split(/\s+/);
+  const title = job.role.toLowerCase();
+  const junior =
+    /\b(fresher|graduates?|new grad|entry[- ]level|junior|intern(ship)?|trainee|apprentice|sde[- ]?1|associate)\b/i;
+  const software =
+    /software (developer|development|engineer)|\b(sde|swe|programmer|developer)\b|front[- ]?end|back[- ]?end|full[- ]?stack|web engineer|mobile engineer|android engineer|ios engineer/i;
+  const india =
+    /\b(india|bangalore|bengaluru|mumbai|bombay|gurugram|gurgaon|hyderabad|pune|noida|delhi|chennai|kolkata|ahmedabad|kochi|jaipur|chandigarh|indore|lucknow|coimbatore)\b/i;
+  const roles = p.role
+    .toLowerCase()
+    .split(/[,/|]/)
+    .map((x) => x.trim())
+    .filter(Boolean);
+  const locations = p.location
+    .toLowerCase()
+    .split(/[,/|]/)
+    .map((x) => x.trim())
+    .filter(Boolean);
+  const roleOk =
+    !roles.length ||
+    roles.some((r) => {
+      if (
+        /^(software (developer|engineer|development)|sde|swe|developer)$/.test(
+          r,
+        )
+      )
+        return software.test(title);
+      if (junior.test(r) && !software.test(r)) return junior.test(title);
+      return r.split(/\s+/).every((w) => title.includes(w));
+    });
+  const locOk =
+    !locations.length ||
+    locations.some((l) =>
+      /^(pan[- ]?)?india$/.test(l)
+        ? india.test(job.location)
+        : job.location.toLowerCase().includes(l),
+    );
+  const senior =
+    /\b(senior|sr|principal|manager|staff|lead|director|architect|head|[2-9]|ii|iii|iv)\b/i.test(
+      title,
+    );
   return (
-    words.every((w) => job.role.toLowerCase().includes(w)) &&
-    job.location.toLowerCase().includes(p.location.trim().toLowerCase()) &&
+    roleOk &&
+    locOk &&
     (!p.remote || job.remote) &&
-    (p.years === "" || job.years === null || job.years <= Number(p.years))
+    (p.years === "" ||
+      ((Number(p.years) > 0 || !senior) &&
+        (job.years == null || job.years <= Number(p.years))))
   );
 }
 export function canonical(link) {

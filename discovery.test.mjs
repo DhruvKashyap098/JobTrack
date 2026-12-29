@@ -107,3 +107,46 @@ test("local text import preserves content and rejects invalid inputs", async () 
   await assert.rejects(readResume(new File(["abc"], "test.exe")), /PDF/);
   await assert.rejects(readResume({ name: "big.pdf", size: 6000000 }), /5 MB/);
 });
+
+import { filters } from "./background.mjs";
+test("daily profile allowlist excludes text, file and account fields", () => {
+  const x = filters({
+    ...profile,
+    skills: "Python, SQL",
+    threshold: "40",
+    years: "0",
+    resume: "Synthetic",
+    user_id: "blocked",
+  });
+  assert.deepEqual(Object.keys(x).sort(), [
+    "location",
+    "remote",
+    "role",
+    "skills",
+    "threshold",
+    "years",
+  ]);
+  assert.equal(x.years, 0);
+  assert.equal(x.threshold, 40);
+  assert.throws(() => filters({ ...x, threshold: "101" }));
+});
+test("India and developer aliases preserve experience guardrails", () => {
+  const p = {
+    ...profile,
+    role: "Software Developer",
+    location: "India/Pan India",
+    years: "0",
+    remote: false,
+  };
+  const j = {
+    ...job,
+    role: "Junior Backend Engineer",
+    location: "Bengaluru",
+    years: null,
+  };
+  assert.ok(matches(j, p));
+  assert.ok(matches(j, { ...p, role: "fresher" }));
+  assert.ok(!matches({ ...j, role: "Senior Software Engineer" }, p));
+  assert.ok(!matches({ ...j, years: 3 }, p));
+  assert.ok(!matches({ ...j, location: "Indiana" }, p));
+});

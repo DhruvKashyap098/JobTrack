@@ -1,3 +1,4 @@
+import { useBackground } from "./Background.jsx";
 import { readResume } from "./resume.mjs";
 import React, { useState, useEffect, useMemo, useRef } from "react";
 import {
@@ -171,6 +172,14 @@ export default function Discovery({ user, api, jobs, refresh }) {
       setReading(false);
     }
   }
+  const { panel, sync } = useBackground({
+    user,
+    api,
+    profile,
+    setProfile,
+    setEdit,
+    setInbox,
+  });
   const lock = useRef(false);
   useEffect(() => {
     try {
@@ -216,6 +225,7 @@ export default function Discovery({ user, api, jobs, refresh }) {
       setInbox((old) => merge(old, ranked, profile, jobs));
   }, [ranked, jobs]);
   function mark(j, state) {
+    sync(j, state);
     const k = canonical(j.link);
     setInbox((old) => ({
       ...old,
@@ -242,10 +252,20 @@ export default function Discovery({ user, api, jobs, refresh }) {
     .map((x) => live.get(canonical(x.link)) || x)
     .sort((a, b) => (b.score || 0) - (a.score || 0));
   const count = (t) => entries.filter((j) => stateOf(j) === t).length;
+  const filtered = ranked.filter(
+    (j) => matches(j, profile) && stateOf(j) !== "Dismissed",
+  );
+  const byLocation = ranked.filter((j) =>
+    matches(j, { ...profile, role: "", years: "", remote: false }),
+  );
+  const byTitle = byLocation.filter((j) =>
+    matches(j, { ...profile, years: "", remote: false }),
+  );
+  const eligible = filtered.filter(
+    (j) => j.have.length && j.score >= profile.threshold,
+  );
   const results =
-    tab === "Search"
-      ? ranked.filter((j) => matches(j, profile) && stateOf(j) !== "Dismissed")
-      : entries.filter((j) => stateOf(j) === tab);
+    tab === "Search" ? filtered : entries.filter((j) => stateOf(j) === tab);
   function change(k, v) {
     setEdit((old) => ({ ...old, [k]: v }));
   }
@@ -343,11 +363,19 @@ export default function Discovery({ user, api, jobs, refresh }) {
               className="jt-profile"
               onSubmit={(e) => {
                 e.preventDefault();
+                if (Number(edit.threshold) > 100 || Number(edit.years) > 60) {
+                  say("Threshold must be 0–100 and years 0–60.");
+                  return;
+                }
                 if (!parse(edit.skills).length) {
                   say("Enter at least one skill.");
                   return;
                 }
-                setProfile({ ...edit, skills: parse(edit.skills).join(", ") });
+                setProfile({
+                  ...edit,
+                  threshold: Number(edit.threshold),
+                  skills: parse(edit.skills).join(", "),
+                });
                 setSettings(false);
                 setTab("Unread");
                 more(8);
@@ -393,9 +421,16 @@ export default function Discovery({ user, api, jobs, refresh }) {
                   onChange={(e) => change("skills", e.target.value)}
                 />
               </label>
+              <p>
+                Separate alternatives with commas. Software Developer includes
+                engineering, frontend and backend titles. Fresher includes
+                internships and graduate roles. Pan India includes common city
+                names. Zero years excludes obvious senior titles. Check
+                requirements yourself.
+              </p>
               <div className="jt-grid">
                 {[
-                  ["role", "Title contains", "Developer"],
+                  ["role", "Role keywords", "Developer, fresher"],
                   ["location", "Location", "India"],
                   ["years", "Years of experience", "Any"],
                   ["threshold", "Alert threshold (%)", "40"],
@@ -403,13 +438,19 @@ export default function Discovery({ user, api, jobs, refresh }) {
                   <label key={k}>
                     {name}
                     <input
-                      type={i > 1 ? "number" : "text"}
+                      type="text"
+                      inputMode={i > 1 ? "numeric" : undefined}
+                      pattern={i > 1 ? "[0-9]{1,3}" : undefined}
+                      maxLength={i > 1 ? 3 : 120}
                       min="0"
                       max={i === 2 ? 60 : 100}
                       required={i === 3}
                       placeholder={hint}
                       value={edit[k]}
-                      onChange={(e) => change(k, e.target.value)}
+                      onChange={(e) => {
+                        if (i < 2 || /^\d{0,3}$/.test(e.target.value))
+                          change(k, e.target.value);
+                      }}
                     />
                   </label>
                 ))}
@@ -423,9 +464,10 @@ export default function Discovery({ user, api, jobs, refresh }) {
                 Remote only
               </label>
               <p>
-                Skills, filters and inbox stay in this browser for this account.
-                Avoid shared browsers. Résumé text and drafts are temporary.
-                Saving filters keeps earlier alerts.
+                Skills, filters and inbox stay on this device unless you enable
+                daily search below. Avoid shared browsers. Résumé text and
+                drafts are temporary. Saving filters keeps earlier alerts.
+                Clearing this device does not disable cloud search.
               </p>
               <button disabled={reading} className="jt-primary">
                 Save profile & find jobs
@@ -456,6 +498,7 @@ export default function Discovery({ user, api, jobs, refresh }) {
               </button>
             </form>
           )}
+          {panel}
           <details>
             <summary>Where do matches come from?</summary>
             <p>
@@ -496,7 +539,7 @@ export default function Discovery({ user, api, jobs, refresh }) {
                       write("");
                     }}
                   >
-                    {t} {t !== "Search" && count(t)}
+                    {t} {t === "Search" ? filtered.length : count(t)}
                   </button>
                 ))}
               </div>
@@ -507,10 +550,21 @@ export default function Discovery({ user, api, jobs, refresh }) {
                 Years are estimates. Listings without a detected minimum stay
                 visible.
               </p>
+              {feed && (
+                <p>
+                  {ranked.length} openings from {8 - feed.failed.length}/8
+                  boards · {byLocation.length} in location · {byTitle.length}{" "}
+                  after role · {filtered.length} after experience, remote and
+                  dismissals · {eligible.length} meet the skill threshold before
+                  deduplication. Search ignores the threshold.
+                </p>
+              )}
               {!results.length && !busy && (
                 <p>
                   {tab === "Unread"
-                    ? "No unread matches. Browse Search or broaden your filters."
+                    ? filtered.length
+                      ? "No new alerts. Check Search for all filtered listings, including lower scores."
+                      : "No results for these filters. Try alternate titles or locations, or leave a filter blank."
                     : "No listings in this view."}
                 </p>
               )}
@@ -535,6 +589,9 @@ export default function Discovery({ user, api, jobs, refresh }) {
                       </strong>
                     </div>
                     <p>
+                      {active && j.years == null && (
+                        <strong>Experience unverified · </strong>
+                      )}
                       {j.location} {j.type && " · " + j.type}{" "}
                       {j.years != null && " · " + j.years + "+ years estimated"}{" "}
                       {j.posted &&
@@ -586,6 +643,11 @@ export default function Discovery({ user, api, jobs, refresh }) {
                           ) && (
                             <button onClick={() => mark(j, "Reviewed")}>
                               {state === "Dismissed" ? "Restore" : "Reviewed"}
+                            </button>
+                          )}
+                          {state === "Reviewed" && (
+                            <button onClick={() => mark(j, "Unread")}>
+                              Mark unread
                             </button>
                           )}
                           {state !== "Saved" && state !== "Dismissed" && (

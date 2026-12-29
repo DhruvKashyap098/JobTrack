@@ -1,3 +1,4 @@
+import {background} from "./background.mjs";
 import { listings } from "./discovery.mjs";
 import express from "express";
 import path from "node:path";
@@ -321,6 +322,7 @@ app.delete(
     res.json({ ok: true });
   }),
 );
+background(app,session,route,call);
 app.get("/api/discovery", session, listings);
 app.use("/api", (_req, res) => res.status(404).json({ error: "Not found" }));
 app.use(express.static(path.join(root, process.env.JOBTRACK_PREVIEW === "1" ? "dist-v3" : "dist")));

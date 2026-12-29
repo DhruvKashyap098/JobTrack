@@ -17,3 +17,5 @@ dist-v3/
 *.docx
 resume*.txt
 private/
+
+dist-bg/

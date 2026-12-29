@@ -1,0 +1,17 @@
+begin;
+insert into auth.users(id) values ('deadbeef-2222-4000-8000-000000000001'),('deadbeef-2222-4000-8000-000000000002');
+set local role authenticated;
+select set_config('request.jwt.claim.sub','deadbeef-2222-4000-8000-000000000001',true);
+insert into public.jobtrack_profiles(skills) values ('Python') on conflict(user_id) do update set skills=excluded.skills;
+insert into public.jobtrack_alerts(link,company,role,location,board) values ('https://jobs.ashbyhq.com/linear/test/application','Synthetic','Engineer','India','linear');
+update public.jobtrack_alerts set state='Reviewed';
+do $$begin if (select count(*) from public.jobtrack_alerts where state='Reviewed')<>1 then raise exception 'owner';end if;end$$;
+select set_config('request.jwt.claim.sub','deadbeef-2222-4000-8000-000000000002',true);
+do $$begin if exists(select from public.jobtrack_alerts) or exists(select from public.jobtrack_profiles) then raise exception 'isolation';end if;
+update public.jobtrack_alerts set state='Dismissed'; if found then raise exception 'cross write';end if;
+delete from public.jobtrack_profiles; if found then raise exception 'cross delete';end if;
+end$$;
+select set_config('request.jwt.claim.sub','deadbeef-2222-4000-8000-000000000001',true);
+delete from public.jobtrack_profiles;
+select count(*) as remaining,has_table_privilege('anon','public.jobtrack_profiles','select') anon,has_table_privilege('authenticated','public.jobtrack_tickets','select') tickets from public.jobtrack_alerts;
+rollback;

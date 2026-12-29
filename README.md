@@ -58,14 +58,14 @@ For deployment of the website itself, configure the Supabase email redirect/site
 
 ## Version 3 · Match inbox
 
-Sign in and open Match inbox above the dashboard. Choose **Upload résumé** for a text-based PDF (up to 20 pages), DOCX body text or UTF-8 TXT up to 5 MB. The browser reads the file locally and combines suggestions with existing skills for review. Check extraction order and removed formatting. For scans, use OCR first or paste plain text and select **Suggest skills from text**. Remove incidental or negated mentions and add relevant skills manually. Choose title words, a location substring, remote preference, experience in years and an alert threshold. Select **Save profile & find jobs**. Search includes low-scoring jobs. Filters apply to new alerts and Search, leaving older decisions intact.
+Sign in and open Match inbox above the dashboard. Choose **Upload résumé** for a text-based PDF (up to 20 pages), DOCX body text or UTF-8 TXT up to 5 MB. The browser reads the file locally and combines suggestions with existing skills for review. Check extraction order and removed formatting. For scans, use OCR first or paste plain text and select **Suggest skills from text**. Remove incidental or negated mentions and add relevant skills manually. Choose role keywords or comma-separated alternatives, a location or Pan India, remote preference, experience in years and an alert threshold. Select **Save profile & find jobs**. Search includes low-scoring jobs. Filters apply to new alerts and Search, leaving older decisions intact.
 
 - Listings come from the [Ashby public posting API](https://developers.ashbyhq.com/docs/public-job-posting-api) for eight boards listed in discovery.mjs. This is a sample of the market. Only listed posts with official Ashby links appear. A missing board is reported separately. A previously saved listing may have closed.
 - Matching compares the editable skill list with known terms and custom phrases in each title and description. Title and requirement sentence terms count twice. The percentage is matched weight divided by detected weight. It can include incidental mentions or miss synonyms. Experience uses the lowest detected years in experience-related sentences. Check location, eligibility, seniority, required credentials and employer restrictions manually.
-- The client checks on sign-in with a saved profile, on profile save and every 30 minutes while open. Browser throttling may delay checks. A server cache holds public listings for 15 minutes. Closed tabs receive no checks, email or push messages. Browser storage holds the skill list, filters and notification decisions separately by origin and account. This storage is device-local and unencrypted. Use a private browser profile and one active tab. The clear button removes local preferences and alerts. Pasted text and unsaved drafts are held in memory. Download reviewed drafts outside the repository.
+- The client checks on sign-in with a saved profile, on profile save and every 30 minutes while open. Browser throttling may delay checks. A server cache holds public listings for 15 minutes. Browser polling pauses when closed. Optional cloud search continues separately. Browser storage holds the skill list, filters and notification decisions separately by origin and account. This storage is device-local and unencrypted. Use a private browser profile and one active tab. The clear button removes local preferences and alerts. Pasted text and unsaved drafts are held in memory. Download reviewed drafts outside the repository.
 - Saved is a review queue. Apply on Ashby opens the official form. Review the employer rules and submit there yourself. Only choose **I applied** after submitting. Confirming uses today's local date and the existing jobs API to insert an Applied row or promote a Saved tracker row for the same Ashby URL. Later statuses are preserved. This is self-reporting without receipt verification. The link check cannot prevent simultaneous submissions across devices or recognize a manually entered job without its link.
 - Tailor résumé creates a separate editable text draft with the target and overlapping keywords found in the source. Review source evidence, wording, ordering and accuracy. No AI service, automatic form submission or employer messaging is involved.
-- Existing SQLite and Supabase tracker storage is unchanged. No migration is required. Use the normal build and start commands for a fresh server. For a parallel Windows preview in a new PowerShell window use a free port and a separate build directory.
+- Existing tracker tables are unchanged. Daily cloud search uses separate tables described below. Use the normal build and start commands for a fresh server. For a parallel Windows preview in a new PowerShell window use a free port and a separate build directory.
 
 ```powershell
 npm.cmd run build -- --outDir dist-v3
@@ -76,3 +76,21 @@ npm.cmd run start:cloud
 ```
 
 Run `npm test` for synthetic matching, tracking, isolation and upgrade checks. The tests do not contact employers.
+
+## Daily search on Supabase
+
+In cloud mode save the profile, verify the skills and filters shown under Daily background search, then select Enable daily search. The opt-in is separate from saving on the device. Use Update cloud search after editing, or Load cloud settings to restore them. Disable & delete cloud alerts removes the remote preference row and its notifications. Clearing local browser data does not opt out. No email or OS push is sent. The laptop can be off. Reopen JobTrack to see alerts, or use Refresh sync. The open tab polls cloud state every 15 minutes and also checks live listings separately.
+
+The worker reads a maximum of five profiles per daily cycle, oldest check first. At larger scale additional profiles wait for another cycle. It ranks up to 100 matches per profile, deduplicates by owner and application link, and retains notifications for 90 days. The app loads the newest 500 records. Device-local history is separate. Saved skills, filters, job summaries and review states sync when enabled. Files, source résumé text and draft text stay in the browser. Do not enter contact or résumé text into skills and filters. No tracker database migration or account import is required.
+
+### Server setup for a fresh project only
+
+The existing JobTrack project is already configured. Do not rerun the initial migrations there.
+
+1. Apply jobtrack-cloud/01.sql after substituting the target project reference for PROJECT_REF. Check schema permissions and run the rollback-only checks in jobtrack-cloud/verify.sql on a clean test instance.
+2. Deploy jobtrack-cloud/index.js as jobtrack-daily with discovery.mjs and src/match.mjs beside it (flatten filenames). The function uses the Supabase-provided server environment only. Gateway JWT verification is disabled specifically for this worker because it authenticates requests with a random one-use ticket consumed by an atomic DELETE before reading profiles. Expiry is two minutes. No service key belongs in cron SQL or the UI.
+3. Run SELECT jobtrack_internal.dispatch(true) as the database owner for a synthetic read-only feed probe. Check the returned request ID in net._http_response. Without a valid ticket POST must return 403.
+4. Apply jobtrack-cloud/02.sql once. Confirm cron.job shows jobtrack-daily-v3 active at 03:30 UTC daily. Check cron.job_run_details for dispatch and the worker response for actual completion. With no opt-ins the job skips external requests. SQL cleanup still runs daily.
+5. The existing Express cloud server serves /api/background. Future Vercel hosting must retain authenticated same-origin API routing and secure cookie settings. Nothing here deploys a website.
+
+References: https://supabase.com/docs/guides/functions/schedule-functions and https://supabase.com/docs/guides/cron/quickstart.

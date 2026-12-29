@@ -301,6 +301,7 @@ app.delete("/api/jobs/:id", session, (req, res) => {
   if (!r.changes) return res.status(404).json({ error: "Job not found" });
   res.json({ ok: true });
 });
+app.get("/api/background",session,(_req,res)=>res.json({available:false}));
 app.get("/api/discovery", session, listings);
 app.use("/api", (_req, res) => res.status(404).json({ error: "Not found" }));
 app.use(express.static(path.join(root, process.env.JOBTRACK_PREVIEW === "1" ? "dist-v3" : "dist")));

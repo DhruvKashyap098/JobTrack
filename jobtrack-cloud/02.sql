@@ -1,0 +1,1 @@
+select cron.schedule('jobtrack-daily-v3','30 3 * * *','select jobtrack_internal.dispatch(false);');

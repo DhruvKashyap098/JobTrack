@@ -55,3 +55,24 @@ For a new Supabase project, apply supabase-schema.sql once. Copy cloud-config.ex
 Stop the local server (Ctrl+C). Run npm run build then npm run start:cloud. Open http://localhost:3000 and create a separate cloud account. If email confirmation is required, verify your email and then sign in. Do not reuse a password from any unrelated service.
 SQLite account credentials and data are not automatically uploaded to the cloud. Keep your existing local data safely in place. Cloud mode uses Supabase Auth and PostgreSQL with per-user row policies, and the same React and Express interface. To return to local mode, stop the server and run npm start.
 For deployment of the website itself, configure the Supabase email redirect/site URL to your deployed HTTPS domain, set COOKIE_SECURE=true, configure reliable transactional SMTP and review production security. The database is hosted; the Node website itself is still a local project.
+
+## Version 3 · Match inbox
+
+Sign in and open Match inbox above the dashboard. Paste plain text, select **Suggest skills from text**, then check the list. Remove incidental or negated mentions and add relevant skills manually. Choose title words, a location substring, remote preference, experience in years and an alert threshold. Select **Save profile & find jobs**. Search includes low-scoring jobs. Filters apply to new alerts and Search, leaving older decisions intact.
+
+- Listings come from the [Ashby public posting API](https://developers.ashbyhq.com/docs/public-job-posting-api) for eight boards listed in discovery.mjs. This is a sample of the market. Only listed posts with official Ashby links appear. A missing board is reported separately. A previously saved listing may have closed.
+- Matching compares the editable skill list with known terms and custom phrases in each title and description. Title and requirement sentence terms count twice. The percentage is matched weight divided by detected weight. It can include incidental mentions or miss synonyms. Experience uses the lowest detected years in experience-related sentences. Check location, eligibility, seniority, required credentials and employer restrictions manually.
+- The client checks on sign-in with a saved profile, on profile save and every 30 minutes while open. Browser throttling may delay checks. A server cache holds public listings for 15 minutes. Closed tabs receive no checks, email or push messages. Browser storage holds the skill list, filters and notification decisions separately by origin and account. This storage is device-local and unencrypted. Use a private browser profile and one active tab. The clear button removes local preferences and alerts. Pasted text and unsaved drafts are held in memory. Download reviewed drafts outside the repository.
+- Saved is a review queue. Apply on Ashby opens the official form. Review the employer rules and submit there yourself. Only choose **I applied** after submitting. Confirming uses today's local date and the existing jobs API to insert an Applied row or promote a Saved tracker row for the same Ashby URL. Later statuses are preserved. This is self-reporting without receipt verification. The link check cannot prevent simultaneous submissions across devices or recognize a manually entered job without its link.
+- Tailor résumé creates a separate editable text draft with the target and overlapping keywords found in the source. Review source evidence, wording, ordering and accuracy. No AI service, PDF parsing, automatic form submission or employer messaging is involved.
+- Existing SQLite and Supabase tracker storage is unchanged. No migration is required. Use the normal build and start commands for a fresh server. For a parallel Windows preview in a new PowerShell window use a free port and a separate build directory.
+
+```powershell
+npm.cmd run build -- --outDir dist-v3
+$env:JOBTRACK_PREVIEW = "1"
+$env:PORT = "3002"
+npm.cmd run start:cloud
+# Open http://127.0.0.1:3002
+```
+
+Run `npm test` for synthetic matching, tracking, isolation and upgrade checks. The tests do not contact employers.

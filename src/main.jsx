@@ -1,3 +1,4 @@
+import Discovery from "./Discovery.jsx";
 import React, { useState, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import "./style.css";
@@ -322,6 +323,7 @@ function App() {
             ＋ Add application
           </button>
         </header>
+        <Discovery key={user.id} user={user} jobs={jobs} api={api} refresh={refresh} />
         <div className="metrics">
           {[
             ["Total applications", jobs.length, "✦", "all"],

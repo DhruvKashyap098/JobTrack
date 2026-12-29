@@ -1,3 +1,4 @@
+import { listings } from "./discovery.mjs";
 import express from "express";
 import { DatabaseSync } from "node:sqlite";
 import {
@@ -300,8 +301,9 @@ app.delete("/api/jobs/:id", session, (req, res) => {
   if (!r.changes) return res.status(404).json({ error: "Job not found" });
   res.json({ ok: true });
 });
+app.get("/api/discovery", session, listings);
 app.use("/api", (_req, res) => res.status(404).json({ error: "Not found" }));
-app.use(express.static(path.join(root, "dist")));
+app.use(express.static(path.join(root, process.env.JOBTRACK_PREVIEW === "1" ? "dist-v3" : "dist")));
 app.use((err, req, res, next) => {
   console.error(err.message);
   res
@@ -311,6 +313,6 @@ app.use((err, req, res, next) => {
     });
 });
 const port = Number(process.env.PORT || 3000);
-app.listen(port, () =>
+app.listen(port, process.env.JOBTRACK_PREVIEW === "1" ? "127.0.0.1" : undefined, () =>
   console.log("JobTrack running on http://localhost:" + port),
 );

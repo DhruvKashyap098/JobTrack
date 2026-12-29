@@ -60,6 +60,7 @@ test("application CRUD, account isolation, session and persistence", async () =>
     await start();
     assert.equal((await fetch(base)).status, 200);
     assert.equal((await req("/jobs")).status, 401);
+    assert.equal((await req("/discovery")).status, 401);
     const a = await req("/register", "POST", {
       name: "Alice",
       email: "alice@example.test",

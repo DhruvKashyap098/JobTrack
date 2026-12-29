@@ -1,3 +1,4 @@
+import { listings } from "./discovery.mjs";
 import express from "express";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -320,12 +321,13 @@ app.delete(
     res.json({ ok: true });
   }),
 );
+app.get("/api/discovery", session, listings);
 app.use("/api", (_req, res) => res.status(404).json({ error: "Not found" }));
-app.use(express.static(path.join(root, "dist")));
+app.use(express.static(path.join(root, process.env.JOBTRACK_PREVIEW === "1" ? "dist-v3" : "dist")));
 app.use((err, req, res, next) =>
   res.status(err.status || 500).json({ error: "Invalid request" }),
 );
 const port = Number(process.env.PORT || 3000);
-app.listen(port, () =>
+app.listen(port, process.env.JOBTRACK_PREVIEW === "1" ? "127.0.0.1" : undefined, () =>
   console.log("JobTrack cloud mode running on http://localhost:" + port),
 );

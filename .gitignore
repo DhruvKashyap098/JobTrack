@@ -11,3 +11,9 @@ cloud-config.json
 *.key
 credentials*.json
 *.log
+
+dist-v3/
+*.pdf
+*.docx
+resume*.txt
+private/

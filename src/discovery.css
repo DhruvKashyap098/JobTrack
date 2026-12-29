@@ -1,0 +1,123 @@
+.jt {
+  margin: 20px 0;
+  background: white;
+  border: 1px solid #dce4ef;
+  border-radius: 18px;
+  padding: clamp(15px, 3vw, 28px);
+  overflow-wrap: anywhere;
+  scroll-margin: 20px;
+}
+.jt h2,
+.jt h3 {
+  margin: 5px 0;
+  letter-spacing: -0.025em;
+}
+.jt h2 span,
+.jt-score {
+  background: #d9f6ed;
+  color: #10624c;
+  font-size: 14px;
+  padding: 5px 10px;
+  border-radius: 18px;
+  display: inline-block;
+  white-space: nowrap;
+}
+.jt-tag {
+  font-size: 12px;
+  letter-spacing: 0.07em;
+  color: #405db3;
+}
+.jt-row,
+.jt-tabs,
+.jt-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.jt-row {
+  justify-content: space-between;
+  margin: 8px 0;
+}
+.jt button,
+.jt a {
+  display: inline-block;
+  text-decoration: none;
+  background: #f0f4fb;
+  color: #264474;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  padding: 10px 13px;
+  font-size: 14px;
+  font-weight: 650;
+  margin: 3px 0;
+}
+.jt button:hover,
+.jt a:hover {
+  border-color: #284ea9;
+}
+.jt .jt-primary,
+.jt a,
+.jt [aria-pressed="true"] {
+  background: #294eaf;
+  color: white;
+}
+.jt p,
+.jt li,
+.jt [role="status"] {
+  font-size: 14px;
+  line-height: 1.6;
+  color: #465878;
+  margin: 10px 0;
+}
+.jt .jt-profile,
+.jt-review {
+  display: block;
+  background: #f6f8fd;
+  border-radius: 12px;
+  padding: 18px;
+  margin: 16px 0;
+}
+.jt label {
+  display: block;
+  font-size: 14px;
+  margin: 12px 0;
+}
+.jt input,
+.jt textarea {
+  width: 100%;
+  margin-top: 6px;
+  padding: 10px;
+  min-height: 0;
+  height: auto;
+  resize: vertical;
+}
+.jt input[type="checkbox"] {
+  width: auto;
+}
+.jt-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 10px;
+}
+.jt article {
+  border-top: 1px solid #dfe6f1;
+  padding: 18px 0;
+}
+.jt pre {
+  max-height: 330px;
+  overflow: auto;
+  white-space: pre-wrap;
+  font: inherit;
+  line-height: 1.6;
+}
+.jt summary {
+  cursor: pointer;
+  color: #254ea0;
+  font-size: 14px;
+  font-weight: 600;
+  margin: 14px 0;
+}
+.jt .jt-tabs {
+  margin-top: 18px;
+}

@@ -1,0 +1,27 @@
+{
+  "name": "jobtrack",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "build": "vite build",
+    "start": "node server.mjs",
+    "dev": "vite",
+    "test": "node --test test.mjs",
+    "start:cloud": "node --env-file-if-exists=.env server-cloud.mjs"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "dependencies": {
+    "express": "5.3.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "vite": "8.4.6"
+  },
+  "private": true,
+  "engines": {
+    "node": ">=22.13.0"
+  }
+}

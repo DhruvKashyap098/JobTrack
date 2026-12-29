@@ -5,25 +5,29 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { existsSync, readFileSync } from "node:fs";
 const root = path.dirname(fileURLToPath(import.meta.url));
+const hosted = process.env.VERCEL === "1";
+const site = hosted ? new URL(process.env.JOBTRACK_ORIGIN).origin : null;
 const configPath = path.join(root, "cloud-config.json");
-const config = existsSync(configPath) ? JSON.parse(readFileSync(configPath, "utf8")) : {};
+const config = !hosted && existsSync(configPath) ? JSON.parse(readFileSync(configPath, "utf8")) : {};
 const url = (process.env.SUPABASE_URL || config.url || "").replace(/\/$/, "");
 const key = process.env.SUPABASE_PUBLISHABLE_KEY || config.publishableKey;
 if (!url || !key) throw new Error("Set Supabase URL and publishable key in .env or cloud-config.json");
 const app = express();
 app.disable("x-powered-by");
+if(hosted)app.set("trust proxy",1);
 app.use(express.json({ limit: "32kb" }));
 app.use((req, res, next) => {
+  res.set("Cache-Control","private, no-store");
   res.set("X-Content-Type-Options", "nosniff");
   res.set("Referrer-Policy", "no-referrer");
   if (
     ["POST", "PATCH", "DELETE"].includes(req.method) &&
-    req.headers["sec-fetch-site"] === "cross-site"
+    (req.headers["sec-fetch-site"] === "cross-site" || (hosted && (req.headers.origin !== site || req.headers.host !== new URL(site).host)))
   )
     return res.status(403).json({ error: "Cross-site request blocked" });
   next();
 });
-const secure = process.env.COOKIE_SECURE === "true",
+const secure = hosted || process.env.COOKIE_SECURE === "true",
   cookieOptions = { httpOnly: true, sameSite: "strict", secure, path: "/" };
 function cookies(req) {
   return Object.fromEntries(
@@ -129,7 +133,7 @@ app.post(
         .json({
           error: "Enter a name, email, and password with 8–128 characters.",
         });
-    const s = await call("/auth/v1/signup", {
+    const s = await call("/auth/v1/signup"+(hosted?"?redirect_to="+encodeURIComponent(site+"/"):""), {
       method: "POST",
       body: { email: email.trim(), password, data: { name: name.trim() } },
     });
@@ -325,11 +329,12 @@ app.delete(
 background(app,session,route,call);
 app.get("/api/discovery", session, listings);
 app.use("/api", (_req, res) => res.status(404).json({ error: "Not found" }));
-app.use(express.static(path.join(root, process.env.JOBTRACK_PREVIEW === "1" ? "dist-v3" : "dist")));
+if(!hosted)app.use(express.static(path.join(root, process.env.JOBTRACK_PREVIEW === "1" ? "dist-v3" : "dist")));
 app.use((err, req, res, next) =>
   res.status(err.status || 500).json({ error: "Invalid request" }),
 );
 const port = Number(process.env.PORT || 3000);
-app.listen(port, process.env.JOBTRACK_PREVIEW === "1" ? "127.0.0.1" : undefined, () =>
+export default app;
+if(!hosted)app.listen(port, process.env.JOBTRACK_PREVIEW === "1" ? "127.0.0.1" : undefined, () =>
   console.log("JobTrack cloud mode running on http://localhost:" + port),
 );

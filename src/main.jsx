@@ -23,6 +23,8 @@ async function api(url, method = "GET", body) {
   if (!res.ok) throw Error(data.error || "Request failed");
   return data;
 }
+// Confirmation links can include tokens. This app authenticates through HttpOnly cookies.
+if (/(access_token|refresh_token)=/.test(location.hash)) history.replaceState(null,"",location.pathname);
 function App() {
   const [user, setUser] = useState(null),
     [loading, setLoading] = useState(true),

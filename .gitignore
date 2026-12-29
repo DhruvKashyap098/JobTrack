@@ -19,3 +19,5 @@ resume*.txt
 private/
 
 dist-bg/
+
+.vercel/

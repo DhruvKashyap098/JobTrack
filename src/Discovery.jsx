@@ -1,3 +1,4 @@
+import { readResume } from "./resume.mjs";
 import React, { useState, useEffect, useMemo, useRef } from "react";
 import {
   extract,
@@ -129,6 +130,47 @@ export default function Discovery({ user, api, jobs, refresh }) {
     [writing, write] = useState(""),
     [error, setError] = useState(""),
     [saving, save] = useState(false);
+  const picker = useRef(null);
+  const [reading, setReading] = useState(false),
+    [fileName, setFileName] = useState(""),
+    [problem, setProblem] = useState("");
+  async function importResume(e) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file || reading) return;
+    if (
+      resume.trim() &&
+      !confirm(
+        "Replace the text in this editor and close the current draft? Your original file is unchanged.",
+      )
+    )
+      return;
+    setOpen(true);
+    setSettings(true);
+    setReading(true);
+    setProblem("");
+    say("");
+    try {
+      const text = await readResume(file);
+      const detected = extract(text);
+      setResume(text);
+      setFileName(file.name);
+      write("");
+      setEdit((old) => ({
+        ...old,
+        skills: parse([...parse(old.skills), ...detected].join(",")).join(", "),
+      }));
+      say(
+        detected.length
+          ? "Review the suggested skills before saving."
+          : "No known skills detected. Add your skills manually.",
+      );
+    } catch (error) {
+      setProblem(error.message);
+    } finally {
+      setReading(false);
+    }
+  }
   const lock = useRef(false);
   useEffect(() => {
     try {
@@ -256,14 +298,36 @@ export default function Discovery({ user, api, jobs, refresh }) {
             Match inbox <span aria-live="polite">{count("Unread")} new</span>
           </h2>
         </div>
-        <button
-          className="jt-primary"
-          aria-expanded={open}
-          onClick={() => setOpen(!open)}
-        >
-          {open ? "Collapse" : "View matches"}
-        </button>
+        <div className="jt-actions">
+          <input
+            hidden
+            ref={picker}
+            type="file"
+            aria-label="Choose résumé file"
+            accept=".pdf,.txt,.docx"
+            onChange={importResume}
+          />
+          <button
+            className="jt-primary"
+            disabled={reading}
+            onClick={() => picker.current.click()}
+          >
+            {reading ? "Reading…" : "Upload résumé"}
+          </button>
+          <button aria-expanded={open} onClick={() => setOpen(!open)}>
+            {open ? "Collapse" : "View matches"}
+          </button>
+        </div>
       </div>
+      <p role="status">
+        {fileName && <strong>{fileName} · </strong>}PDF, DOCX or TXT · up to 5
+        MB · read on this device only
+      </p>
+      {problem && (
+        <p role="alert" style={{ color: "#9b2424" }}>
+          {problem}
+        </p>
+      )}
       {open && (
         <>
           <div className="jt-row">
@@ -291,13 +355,15 @@ export default function Discovery({ user, api, jobs, refresh }) {
               }}
             >
               <label>
-                Paste résumé text for skill suggestions and tailoring
+                Review imported text or paste your résumé
                 <textarea
                   rows="4"
                   maxLength="70000"
+                  disabled={reading}
                   value={resume}
                   placeholder="Paste plain text here. It stays in memory until you reload or sign out."
                   onChange={(e) => {
+                    setProblem("");
                     setResume(e.target.value);
                     write("");
                   }}
@@ -361,8 +427,11 @@ export default function Discovery({ user, api, jobs, refresh }) {
                 Avoid shared browsers. Résumé text and drafts are temporary.
                 Saving filters keeps earlier alerts.
               </p>
-              <button className="jt-primary">Save profile & find jobs</button>
+              <button disabled={reading} className="jt-primary">
+                Save profile & find jobs
+              </button>
               <button
+                disabled={reading}
                 type="button"
                 onClick={() => {
                   if (
@@ -375,6 +444,8 @@ export default function Discovery({ user, api, jobs, refresh }) {
                     setTab("Unread");
                     setInbox({});
                     setResume("");
+                    setFileName("");
+                    setProblem("");
                     setFeed(null);
                     write("");
                     say("");
@@ -543,7 +614,7 @@ export default function Discovery({ user, api, jobs, refresh }) {
                             if (!resume.trim()) {
                               setSettings(true);
                               say(
-                                "Paste your résumé in the profile to review this job.",
+                                "Upload or paste your résumé in the profile to review this job.",
                               );
                               document
                                 .getElementById("discover")

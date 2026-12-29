@@ -98,3 +98,12 @@ test("tailoring excludes unsupported skills and preserves source", () => {
   assert.ok(draft.endsWith(source));
   assert.doesNotMatch(draft, /SQL|Docker/);
 });
+
+import { readResume } from "./src/resume.mjs";
+test("local text import preserves content and rejects invalid inputs", async () => {
+  const text = "Synthetic Python résumé";
+  assert.equal(await readResume(new File([text], "candidate.txt")), text);
+  await assert.rejects(readResume(new File([""], "empty.txt")), /paste/i);
+  await assert.rejects(readResume(new File(["abc"], "test.exe")), /PDF/);
+  await assert.rejects(readResume({ name: "big.pdf", size: 6000000 }), /5 MB/);
+});
